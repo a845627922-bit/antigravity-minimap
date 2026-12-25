@@ -1,0 +1,10 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs",
+    "--plugin-id=antigravity-minimap"
+  ],
+  "restart_policy": "always",
+  "display_name": "Minimap Navigation Engine",
+  "description": "Left-gutter Gaussian fisheye conversation minimap, single-turn frosted preview card with AI reply snippets, local bookmarks, and smart viewport anchoring for Antigravity"
+}

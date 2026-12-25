@@ -1,0 +1,29 @@
+name: Verify
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: Cross-Platform Verification (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JS/MJS syntax
+        run: node --check sidecars/engine/main.mjs && node --check sidecars/engine/transcript.mjs && node --check sidecars/engine/test_e2e.mjs && node --check sidecars/engine/client/panel.js && node --check sidecars/engine/client/i18n.js
+      - name: Run Node transcript & engine security tests
+        run: node tests/test_transcript.mjs
+      - name: Run offline cross-platform test gate
+        run: python manage.py test --unit-only

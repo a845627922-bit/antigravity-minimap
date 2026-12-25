@@ -1,0 +1,297 @@
+/* Antigravity Minimap — Codex-Style Left-Gutter Continuous Fisheye Minimap & Floating Preview Card */
+
+#agy-timeline-handle,
+#agy-timeline-menu {
+  --agy-tick-idle: rgba(255, 255, 255, 0.24);
+  --agy-tick-active: #ffffff;
+  --agy-tick-active-glow: 0 0 6px rgba(255, 255, 255, 0.34);
+  --agy-tick-bookmark: #f59e0b;
+  --agy-tick-current-bookmark-glow: 0 0 0 1px rgba(255, 255, 255, 0.72), 0 0 7px rgba(245, 158, 11, 0.58);
+  --agy-tick-bookmark-focal-glow: 0 0 8px rgba(245, 158, 11, 0.65);
+
+  --agy-card-bg: rgba(34, 35, 38, 0.94);
+  --agy-card-border: rgba(255, 255, 255, 0.11);
+  --agy-card-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 2px 8px rgba(0, 0, 0, 0.26);
+  --agy-card-title: #f4f4f5;
+  --agy-card-reply: rgba(255, 255, 255, 0.60);
+  --agy-card-icon: rgba(255, 255, 255, 0.45);
+  --agy-card-icon-hover: rgba(255, 255, 255, 0.85);
+}
+
+#agy-timeline-handle[data-agy-theme="light"],
+#agy-timeline-menu[data-agy-theme="light"] {
+  --agy-tick-idle: rgba(24, 24, 27, 0.28);
+  --agy-tick-active: #18181b;
+  --agy-tick-active-glow: 0 0 5px rgba(24, 24, 27, 0.22);
+  --agy-tick-bookmark: #d97706;
+  --agy-tick-current-bookmark-glow: 0 0 0 1px rgba(24, 24, 27, 0.58), 0 0 6px rgba(217, 119, 6, 0.42);
+  --agy-tick-bookmark-focal-glow: 0 0 7px rgba(217, 119, 6, 0.50);
+
+  --agy-card-bg: rgba(252, 252, 253, 0.96);
+  --agy-card-border: rgba(0, 0, 0, 0.10);
+  --agy-card-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --agy-card-title: #18181b;
+  --agy-card-reply: rgba(24, 24, 27, 0.62);
+  --agy-card-icon: rgba(24, 24, 27, 0.45);
+  --agy-card-icon-hover: rgba(24, 24, 27, 0.86);
+}
+
+/* 1. Chat Left-Gutter Minimal Tick Rail (ALWAYS above preview card so nothing steals hover) */
+#agy-timeline-handle {
+  position: fixed;
+  left: var(--rail-left, 16px);
+  top: var(--rail-top, 50%);
+  transform: translateY(-50%);
+  z-index: 105;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  /* Safe vertical centering: flex-start + auto margins on first/last row guarantee top ticks stay 100% scrollable */
+  justify-content: flex-start;
+  padding: 10px 4px 10px 2px;
+  max-height: var(--rail-max-h, 68vh);
+  overflow-y: auto;
+  overflow-x: visible;
+  scrollbar-width: none;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: left 140ms ease, top 140ms ease, opacity 120ms ease;
+}
+
+#agy-timeline-handle.is-expanded {
+  padding: 10px 10px 10px 2px;
+}
+
+#agy-timeline-handle::-webkit-scrollbar {
+  display: none;
+}
+
+#agy-timeline-handle.is-empty,
+#agy-timeline-handle.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.agy-tick-row {
+  position: relative;
+  /* Retracted idle hitbox kept narrow (14px + 6px padding = 20px) to avoid blocking narrow chat text */
+  width: 14px;
+  height: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.agy-tick-row:first-child {
+  margin-top: auto;
+}
+
+.agy-tick-row:last-child {
+  margin-bottom: auto;
+}
+
+#agy-timeline-handle.is-expanded .agy-tick-row {
+  width: 32px;
+}
+
+#agy-timeline-handle.is-dense .agy-tick-row {
+  height: 8px;
+}
+
+#agy-timeline-handle.is-ultra-dense .agy-tick-row {
+  height: 6px;
+}
+
+.agy-tick-bar {
+  width: var(--tick-w, 6px);
+  height: 2px;
+  border-radius: 1px;
+  background-color: var(--agy-tick-idle);
+  will-change: width;
+  transition:
+    width 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 120ms ease,
+    box-shadow 120ms ease,
+    opacity 120ms ease;
+  pointer-events: none;
+}
+
+/* While actively gliding pointer vertically, disable width lag for 120fps liquid response */
+#agy-timeline-handle.is-gliding .agy-tick-bar {
+  transition:
+    width 45ms linear,
+    background-color 90ms ease,
+    box-shadow 90ms ease;
+}
+
+/* Bookmarked turn subtle amber marker */
+.agy-tick-row.is-bookmarked .agy-tick-bar {
+  background-color: var(--agy-tick-bookmark);
+}
+
+/* Current active turn: crisp high-contrast marker (preserved in both idle and expanded states) */
+.agy-tick-row.is-current .agy-tick-bar {
+  background-color: var(--agy-tick-active);
+}
+
+/* Dual state: currently reading a bookmarked turn preserves amber + crisp outline/glow */
+.agy-tick-row.is-current.is-bookmarked .agy-tick-bar {
+  background-color: var(--agy-tick-bookmark);
+  box-shadow: var(--agy-tick-current-bookmark-glow);
+}
+
+/* Hovered focal turn when expanded: elongated bar with clear glow */
+#agy-timeline-handle.is-expanded .agy-tick-row.is-focal .agy-tick-bar {
+  background-color: var(--agy-tick-active);
+  box-shadow: var(--agy-tick-active-glow);
+}
+
+#agy-timeline-handle.is-expanded .agy-tick-row.is-bookmarked.is-focal .agy-tick-bar {
+  background-color: var(--agy-tick-bookmark);
+  box-shadow: var(--agy-tick-bookmark-focal-glow);
+}
+
+@keyframes agyTickLoadingPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+
+.agy-tick-row.is-loading .agy-tick-bar {
+  background-color: var(--agy-tick-active);
+  animation: agyTickLoadingPulse 720ms ease-in-out infinite;
+}
+
+/* 2. Codex-Style Floating Single-Turn Frosted Preview Card (GPU-composited Y positioning) */
+#agy-timeline-menu {
+  position: fixed;
+  left: var(--card-left, 60px);
+  top: 0;
+  transform: translate3d(-6px, calc(var(--card-y, 300px) - 50%), 0);
+  width: var(--card-w, 344px);
+  max-width: calc(100vw - 24px);
+  border-radius: 14px;
+  padding: 13px 15px 14px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  background-color: var(--agy-card-bg);
+  border: 1px solid var(--agy-card-border);
+  box-shadow: var(--agy-card-shadow);
+  backdrop-filter: blur(20px) saturate(130%);
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  z-index: 100;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  cursor: pointer;
+  box-sizing: border-box;
+  will-change: transform, opacity;
+  transition:
+    opacity 120ms ease,
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 120ms;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#agy-timeline-menu.is-flipped-left {
+  transform: translate3d(6px, calc(var(--card-y, 300px) - 50%), 0);
+}
+
+/* Narrow hover bridge strictly behind handle (z-index 100 < handle 105), zero overlap with ticks */
+#agy-timeline-menu::after {
+  content: "";
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: -14px;
+  width: 14px;
+  background: transparent;
+  pointer-events: auto;
+}
+
+#agy-timeline-menu.is-flipped-left::after {
+  left: auto;
+  right: -14px;
+}
+
+#agy-timeline-menu.show,
+#agy-timeline-menu.is-flipped-left.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, calc(var(--card-y, 300px) - 50%), 0);
+}
+
+.agy-codex-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.agy-codex-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 550;
+  line-height: 1.4;
+  color: var(--agy-card-title);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agy-codex-bookmark {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin: -3px -4px -3px 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--agy-card-icon);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.agy-codex-bookmark:hover {
+  color: var(--agy-card-icon-hover);
+  background-color: rgba(127, 127, 127, 0.14);
+}
+
+.agy-codex-bookmark:active {
+  transform: scale(0.92);
+}
+
+.agy-codex-bookmark.is-saved {
+  color: var(--agy-tick-bookmark);
+}
+
+.agy-codex-reply {
+  font-size: 13px;
+  line-height: 1.56;
+  color: var(--agy-card-reply);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.agy-codex-reply.is-empty {
+  opacity: 0.68;
+}
+
+.agy-codex-reply.is-loading {
+  opacity: 0.85;
+  font-style: italic;
+}

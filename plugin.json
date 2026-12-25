@@ -1,0 +1,7 @@
+{
+  "name": "antigravity-minimap",
+  "display_name": "Antigravity Minimap",
+  "description": "Codex-style left-gutter fisheye conversation minimap, single-turn frosted preview card with AI reply snippets, and local bookmarks for Antigravity.",
+  "version": "2.0.0",
+  "logo": "assets/logo.svg"
+}
